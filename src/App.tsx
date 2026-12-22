@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges,
+import { useEffect, useRef, useState } from 'react'
+import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, type ReactFlowInstance,
   type Node, type Edge, type NodeChange, type EdgeChange, type Connection } from '@xyflow/react'
-import { yNodes, yEdges, undo, change } from './store'
+import { yNodes, yEdges, undo, change, provider } from './store'
+import Cursors from './Cursors'
 
-const BLOCKS = ['Klient', 'Serwer', 'Baza danych', 'Cache', 'Kolejka']
+const BLOCKS = ['Client', 'Server', 'Database', 'Cache', 'Queue']
 
-// Bierze dane z Yjs, zachowując lokalne rzeczy (zaznaczenie, rozmiar).
+// Takes data from Yjs but keeps local-only state (selection, size).
 function merge<T extends { id: string }>(prev: T[], next: T[]): T[] {
   const old = new Map(prev.map(x => [x.id, x]))
   return next.map(x => ({ ...old.get(x.id), ...x }))
@@ -14,6 +15,13 @@ function merge<T extends { id: string }>(prev: T[], next: T[]): T[] {
 export default function App() {
   const [nodes, setNodes] = useState<Node[]>([])
   const [edges, setEdges] = useState<Edge[]>([])
+
+  const flow = useRef<ReactFlowInstance | null>(null)
+
+  const moveCursor = (e: React.PointerEvent) => {
+    const point = flow.current?.screenToFlowPosition({ x: e.clientX, y: e.clientY }, { snapToGrid: false })
+    if (point) provider.setAwarenessField('cursor', point)
+  }
 
   useEffect(() => {
     const syncN = () => setNodes(p => merge(p, [...yNodes.values()]))
@@ -50,7 +58,7 @@ export default function App() {
   })
 
   const rename = (_: unknown, node: Node) => {
-    const label = prompt('Nazwa klocka', String(node.data.label))?.trim()
+    const label = prompt('Block name', String(node.data.label))?.trim()
     const current = yNodes.get(node.id)
     if (label && current) change(() => yNodes.set(node.id, { ...current, data: { label } }))
   }
@@ -58,15 +66,18 @@ export default function App() {
   return (
     <main>
       <nav>
-        {BLOCKS.map(b => <button key={b} onClick={() => add(b)}>Dodaj: {b}</button>)}
-        <button onClick={() => undo.undo()}>Cofnij</button>
-        <button onClick={() => undo.redo()}>Ponów</button>
+        {BLOCKS.map(b => <button key={b} onClick={() => add(b)}>Add {b}</button>)}
+        <button onClick={() => undo.undo()}>Undo</button>
+        <button onClick={() => undo.redo()}>Redo</button>
+        <button onClick={() => navigator.clipboard?.writeText(location.href)}>Copy invite link</button>
       </nav>
-      <div className="board">
-        <ReactFlow nodes={nodes} edges={edges} onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDoubleClick={rename}
+      <div className="board" onPointerMove={moveCursor}
+        onPointerLeave={() => provider.setAwarenessField('cursor', null)}>
+        <ReactFlow onInit={i => { flow.current = i }} nodes={nodes} edges={edges} onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDoubleClick={rename} zoomOnDoubleClick={false}
+          onEdgeDoubleClick={(_, edge) => change(() => yEdges.delete(edge.id))}
           deleteKeyCode={['Delete', 'Backspace']}>
-          <Background /><Controls />
+          <Background /><Controls /><Cursors />
         </ReactFlow>
       </div>
     </main>
