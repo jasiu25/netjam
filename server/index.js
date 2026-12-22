@@ -22,6 +22,7 @@ const userFor = token => get('SELECT user FROM sessions WHERE token=? AND expire
 // The first person to open a new room becomes its owner.
 function roleFor(board, user) {
   if (!get('SELECT 1 FROM boards WHERE id=?', board)) {
+    if (get("SELECT COUNT(*) AS n FROM members WHERE user=? AND role='owner'", user).n >= 50) return
     run('INSERT INTO boards(id) VALUES(?)', board)
     run("INSERT INTO members VALUES(?,?,'owner')", board, user)
   }
@@ -41,6 +42,14 @@ function addVersion(board, state) {
   run('DELETE FROM versions WHERE board=? AND id NOT IN (SELECT id FROM versions WHERE board=? ORDER BY id DESC LIMIT 50)', board, board)
 }
 
+// Simple in-memory rate limit.
+const hits = new Map()
+function limit(key, max, ms) {
+  const recent = (hits.get(key) || []).filter(t => t > Date.now() - ms)
+  if (recent.length >= max) throw [429, 'Too many attempts, try again later']
+  hits.set(key, [...recent, Date.now()])
+}
+
 async function api(req) {
   let raw = ''
   for await (const chunk of req) if ((raw += chunk).length > 10_000) throw [413, 'Request too large']
@@ -50,6 +59,8 @@ async function api(req) {
   if (action === 'register' || action === 'login') {
     const name = String(body.name || '').toLowerCase(), password = String(body.password || '')
     if (!/^[a-z0-9_]{3,20}$/.test(name) || password.length < 8) throw [400, 'Name: 3-20 letters/digits. Password: 8+ characters.']
+    if (action === 'login') limit(`login:${name}`, 10, 15 * 60_000)
+    else limit(`register:${req.socket.remoteAddress}`, 20, 3_600_000)
     let user = get('SELECT * FROM users WHERE name=?', name)
     if (action === 'register') {
       if (user) throw [409, 'Name already taken']
@@ -64,6 +75,20 @@ async function api(req) {
 
   const user = userFor(req.headers.authorization?.slice(7))
   if (!user) throw [401, 'Please log in']
+  if (action === 'logout') {
+    run('DELETE FROM sessions WHERE token=?', sha(req.headers.authorization.slice(7)))
+    return {}
+  }
+  if (action === 'password') {
+    limit(`password:${user}`, 10, 15 * 60_000)
+    const row = get('SELECT * FROM users WHERE name=?', user)
+    if (!timingSafeEqual(scryptSync(String(body.old), row.salt, 64), row.hash)) throw [400, 'Wrong current password']
+    if (String(body.password).length < 8) throw [400, 'Password: 8+ characters']
+    const salt = randomBytes(16)
+    run('UPDATE users SET salt=?, hash=? WHERE name=?', salt, scryptSync(String(body.password), salt, 64), user)
+    run('DELETE FROM sessions WHERE user=? AND token!=?', user, sha(req.headers.authorization.slice(7)))
+    return {}
+  }
   const role = action === 'boards' && board && roleFor(board, user)
   if (!role) throw [403, 'No access to this board']
 
@@ -119,6 +144,9 @@ const server = Server.configure({
     response.writeHead(status, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(result))
     throw null // stops Hocuspocus from sending its default response
+  },
+  async beforeHandleMessage({ update }) {
+    if (update.length > 500_000) throw new Error('Update too large')
   },
   async onAuthenticate({ token, documentName, connection }) {
     const user = userFor(token)

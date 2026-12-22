@@ -25,10 +25,10 @@ export async function api(path: string, body?: object) {
     body: body && JSON.stringify(body),
   })
   const data = await res.json()
-  if (!res.ok) throw new Error(data.error)
+  if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status })
   return data
 }
-export const logout = () => { localStorage.removeItem('session'); location.reload() }
+export const logout = async () => { await api('logout', {}).catch(() => {}); localStorage.removeItem('session'); location.reload() }
 
 export { room }
 export const provider = new HocuspocusProvider({
@@ -45,6 +45,22 @@ export const me = {
 provider.setAwarenessField('user', me)
 
 // Only local changes are tracked, so undo never reverts other people's work.
+// Each editable field has its own key, so concurrent edits don't overwrite each other.
+export const yProps = doc.getMap<any>('props')
+export const setProp = (id: string, key: string, value: unknown) => yProps.set(`${id}|${key}`, value)
+export const readNodes = (): Node[] => [...yNodes.values()].map(n => {
+  const node: any = { ...n, data: { ...n.data } }
+  for (const key of ['position', 'label', 'capacity', 'latency', 'hitRate', 'traffic']) {
+    const value = yProps.get(`${n.id}|${key}`)
+    if (value !== undefined) (key === 'position' ? node : node.data)[key] = value
+  }
+  return node
+})
+
+export let online = false
+provider.on('status', (e: { status: string }) => { online = e.status === 'connected' })
+window.addEventListener('beforeunload', e => { if (provider.unsyncedChanges > 0) e.preventDefault() })
+
 export const LOCAL = 'local'
-export const undo = new Y.UndoManager([yNodes, yEdges], { trackedOrigins: new Set([LOCAL]) })
+export const undo = new Y.UndoManager([yNodes, yEdges, yProps], { trackedOrigins: new Set([LOCAL]) })
 export const change = (fn: () => void) => doc.transact(fn, LOCAL)

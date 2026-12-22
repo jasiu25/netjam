@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import * as Y from 'yjs'
-import { api, room, logout, provider, yNodes, yEdges, change } from './store'
+import { api, room, logout, provider, yNodes, yEdges, yProps, change } from './store'
 
 import Share from './Share'
+import Account from './Account'
 
 type Version = { created: number; state: string }
 
@@ -10,7 +11,7 @@ export function useRole() {
   const [role, setRole] = useState('')
   useEffect(() => {
     const load = () => api(`boards/${room}`).then(r => setRole(r.role))
-      .catch(e => e.message === 'Please log in' ? logout() : setRole('none'))
+      .catch(e => e.message === 'Please log in' ? logout() : e.status === 403 && setRole('none'))
     load()
     provider.on('authenticated', load)
     provider.on('authenticationFailed', load)
@@ -27,10 +28,11 @@ export default function Panel({ role }: { role: string }) {
 
   // Restoring is a normal edit, so it syncs to everyone and can be undone.
   const restore = (v: Version) => {
+    if (!confirm(`Replace the board with the version from ${new Date(v.created).toLocaleString()}? You can undo it.`)) return
     const old = new Y.Doc()
     Y.applyUpdate(old, Uint8Array.from(atob(v.state), c => c.charCodeAt(0)))
     change(() => {
-      for (const [from, to] of [[old.getMap('nodes'), yNodes], [old.getMap('edges'), yEdges]] as Y.Map<any>[][]) {
+      for (const [from, to] of [[old.getMap('nodes'), yNodes], [old.getMap('edges'), yEdges], [old.getMap('props'), yProps]] as Y.Map<any>[][]) {
         to.clear()
         from.forEach((value, key) => to.set(key, value))
       }
@@ -51,6 +53,7 @@ export default function Panel({ role }: { role: string }) {
       )}
     </>}
     <button onClick={() => { location.hash = crypto.randomUUID() }}>New board</button>
+    <Account />
     <button onClick={logout}>Log out</button>
   </>
 }

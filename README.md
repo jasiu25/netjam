@@ -1,4 +1,4 @@
-# Loadboard
+# Chokepoint
 
 Design system architecture on a shared board (React, React Flow, Yjs, Hocuspocus).
 
@@ -20,7 +20,7 @@ GitHub Pages hosts only the frontend. Host `server/` elsewhere and set the
 - [x] Single-user board
 - [x] Live collaboration
 - [x] Accounts and version history
-- [ ] Traffic simulation
+- [x] Traffic simulation (simplified model: even load balancing)
 
 ## Accounts
 The first user to open a new board owns it. Sharing: invite users by name, or let anyone with the link view or edit (login required).

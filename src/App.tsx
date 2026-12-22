@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, type ReactFlowInstance,
   type Node, type Edge, type NodeChange, type EdgeChange, type Connection } from '@xyflow/react'
-import { yNodes, yEdges, undo, change, provider, session } from './store'
+import { yNodes, yEdges, undo, change, provider, session, yProps, setProp, readNodes } from './store'
 import Panel, { useRole } from './Panel'
 import Auth from './Auth'
+import { simulate, params } from './sim'
+import Status from './Status'
+import Inspector from './Inspector'
 import Cursors from './Cursors'
 
 const BLOCKS = ['Client', 'Server', 'Database', 'Cache', 'Queue']
@@ -24,6 +27,42 @@ function Board() {
   const [nodes, setNodes] = useState<Node[]>([])
   const [edges, setEdges] = useState<Edge[]>([])
 
+  // Simulation settings are local, so viewers can experiment too.
+  const [running, setRunning] = useState(false)
+  const sim = running ? simulate(nodes, edges) : null
+  const selected = nodes.find(n => n.selected)
+
+  // Queue backlog builds up (and drains) every second while running.
+  const [backlog, setBacklog] = useState<Record<string, number>>({})
+  const latest = useRef(sim)
+  latest.current = sim
+  useEffect(() => {
+    if (!running) return setBacklog({})
+    const timer = setInterval(() => setBacklog(old => Object.fromEntries(nodes.map(n => [n.id, n.id])
+      .map(([id]) => {
+        const s = latest.current?.stats[id]
+        const capacity = s && s.load > 0 ? s.incoming / s.load : 0
+        return [id, Math.max(0, (old[id] || 0) + (s ? s.incoming - capacity : 0))]
+      }))), 1000)
+    return () => clearInterval(timer)
+  }, [running, nodes.length])
+
+  const styled = nodes.map(n => ({ ...n, className: `kind-${params(n).kind}`, type: params(n).kind === 'Client' ? 'input' : 'default' }))
+  const shownNodes = !sim ? styled : styled.map(n => {
+    const s = sim.stats[n.id]
+    if (!s) return n
+    const state = s.load > 1 ? 'over' : s.load > 0.7 ? 'busy' : 'ok'
+    return { ...n, className: `${n.className} ${state}`, data: { ...n.data, label: <>
+      <b>{String(n.data.label)}</b>
+      <div>{Math.round(s.incoming)} req/s{s.load > 0 && `, ${Number.isFinite(s.load) ? Math.round(s.load * 100) + '%' : 'no capacity'}`}</div>
+      {n.data.kind === 'Queue' && backlog[n.id] > 0 && <div>{Math.round(backlog[n.id])} waiting</div>}
+      {s.excess > 0 && <div>{Math.round(s.excess)}/s {n.data.kind === 'Queue' ? 'piling up' : 'dropped'}</div>}
+    </> } }
+  })
+  const shownEdges = !sim ? edges : edges.map(e => ({
+    ...e, animated: (sim.flow[e.id] || 0) > 0, label: `${Math.round(sim.flow[e.id] || 0)}/s`,
+  }))
+
   const flow = useRef<ReactFlowInstance | null>(null)
 
   const moveCursor = (e: React.PointerEvent) => {
@@ -32,16 +71,29 @@ function Board() {
   }
 
   useEffect(() => {
-    const syncN = () => setNodes(p => merge(p, [...yNodes.values()]))
+    const syncN = () => setNodes(p => merge(p, readNodes()))
     const syncE = () => setEdges(p => merge(p, [...yEdges.values()]))
     syncN(); syncE()
-    yNodes.observe(syncN); yEdges.observe(syncE)
-    return () => { yNodes.unobserve(syncN); yEdges.unobserve(syncE) }
+    yNodes.observe(syncN); yProps.observe(syncN); yEdges.observe(syncE)
+    return () => { yNodes.unobserve(syncN); yProps.unobserve(syncN); yEdges.unobserve(syncE) }
   }, [])
 
-  const add = (label: string) => change(() => {
+  const center = (n: number) => {
+    const box = document.querySelector('.board')!.getBoundingClientRect()
+    const p = flow.current!.screenToFlowPosition({ x: box.x + box.width / 2, y: box.y + box.height / 2 })
+    return { x: p.x - 75 + (n % 5) * 20, y: p.y - 20 + (n % 5) * 20 }
+  }
+
+  // Rejects connections that would create a loop.
+  const noLoop = (c: { source: string; target: string }) => {
+    const reaches = (from: string, seen = new Set<string>()): boolean => from === c.source ||
+      (!seen.has(from) && !!seen.add(from) && edges.some(e => e.source === from && reaches(e.target, seen)))
+    return !reaches(c.target)
+  }
+
+  const add = (label: string, position?: { x: number; y: number }) => canEdit && change(() => {
     const id = crypto.randomUUID(), n = yNodes.size
-    yNodes.set(id, { id, position: { x: 80 + (n % 5) * 180, y: 80 + Math.floor(n / 5) * 100 }, data: { label } })
+    yNodes.set(id, { id, position: position || center(n), data: { label, kind: label } })
   })
 
   const onNodesChange = (changes: NodeChange[]) => {
@@ -49,8 +101,7 @@ function Board() {
     if (canEdit) change(() => changes.forEach(c => {
       if (c.type === 'remove') yNodes.delete(c.id)
       if (c.type === 'position' && c.position) {
-        const node = yNodes.get(c.id)
-        if (node) yNodes.set(c.id, { ...node, position: c.position })
+        if (yNodes.has(c.id)) setProp(c.id, 'position', c.position)
       }
     }))
   }
@@ -65,32 +116,57 @@ function Board() {
     yEdges.set(id, { id, source: c.source, target: c.target })
   })
 
+  const drop = (e: React.DragEvent) => {
+    e.preventDefault()
+    const block = e.dataTransfer.getData('application/block')
+    const point = flow.current?.screenToFlowPosition({ x: e.clientX, y: e.clientY })
+    if (BLOCKS.includes(block) && point) add(block, point)
+  }
+
   const rename = (_: unknown, node: Node) => {
     if (!canEdit) return
-    const label = prompt('Block name', String(node.data.label))?.trim()
     const current = yNodes.get(node.id)
-    if (label && current) change(() => yNodes.set(node.id, { ...current, data: { label } }))
+    if (!current) return
+    const label = prompt('Block name', String(node.data.label && typeof node.data.label === 'string' ? node.data.label : readNodes().find(n => n.id === node.id)?.data.label))?.trim()
+    if (label) change(() => setProp(node.id, 'label', label))
   }
 
   return (
     <main>
       <nav>
+        <span className="brand">Chokepoint</span>
         {canEdit && <>
-        {BLOCKS.map(b => <button key={b} onClick={() => add(b)}>Add {b}</button>)}
-        <button onClick={() => undo.undo()}>Undo</button>
-        <button onClick={() => undo.redo()}>Redo</button>
+          <button onClick={() => undo.undo()}>Undo</button>
+          <button onClick={() => undo.redo()}>Redo</button>
         </>}
+        <button className="primary" onClick={() => setRunning(!running)}>{running ? '■ Stop' : '▶ Run simulation'}</button>
+        {sim && <span className="info">Avg latency: {Math.round(sim.latency)} ms</span>}
+        {sim && sim.dropped > 0 && <span className="info">Dropped: {Math.round(sim.dropped)} req/s</span>}
+        <Status />
+        {sim?.hasCycle && <span className="info">Loops are not simulated.</span>}
+        {sim && !nodes.some(n => params(n).kind === 'Client') && <span className="info">Add a Client block to send traffic.</span>}
+        <span className="spacer" />
         <Panel role={role} />
       </nav>
-      <div className="board" onPointerMove={moveCursor}
+      <div className="workspace">
+        {canEdit && <div className="palette">
+          <p>Drag onto the board</p>
+          {BLOCKS.map(b => (
+            <button key={b} className={`kind-${b}`} draggable onClick={() => add(b)}
+              onDragStart={e => e.dataTransfer.setData('application/block', b)}>{b}</button>
+          ))}
+        </div>}
+      <div className="board" onDrop={drop} onDragOver={e => e.preventDefault()} onPointerMove={moveCursor}
         onPointerLeave={() => provider.setAwarenessField('cursor', null)}>
-        <ReactFlow onInit={i => { flow.current = i }} nodes={nodes} edges={edges} onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDoubleClick={rename} zoomOnDoubleClick={false}
+        <ReactFlow colorMode="dark" onInit={i => { flow.current = i as unknown as ReactFlowInstance }} nodes={shownNodes} edges={shownEdges} onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange} onConnect={onConnect} isValidConnection={noLoop} onNodeDoubleClick={rename} zoomOnDoubleClick={false}
           onEdgeDoubleClick={(_, edge) => canEdit && change(() => yEdges.delete(edge.id))}
           nodesDraggable={canEdit} nodesConnectable={canEdit}
           deleteKeyCode={canEdit ? ['Delete', 'Backspace'] : null}>
           <Background /><Controls /><Cursors />
         </ReactFlow>
+        {canEdit && selected && <Inspector node={selected} />}
+      </div>
       </div>
     </main>
   )

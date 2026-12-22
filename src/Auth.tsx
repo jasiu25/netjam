@@ -13,7 +13,7 @@ export default function Auth() {
   }
   return (
     <div className="auth">
-      <h1>Loadboard</h1>
+      <h1>Chokepoint</h1>
       <input placeholder="Username" value={name} onChange={e => setName(e.target.value)} />
       <input placeholder="Password" type="password" value={password} onChange={e => setPassword(e.target.value)} />
       <button onClick={() => submit('login')}>Log in</button>
