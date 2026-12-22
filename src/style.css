@@ -1,0 +1,7 @@
+html, body, #root, main { height: 100%; margin: 0; }
+body { font-family: system-ui, sans-serif; background: #eef2f6; color: #142433; }
+main { display: flex; flex-direction: column; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-bottom: 2px solid #142433; }
+button { font: inherit; padding: 6px 12px; background: #fff; color: inherit; border: 1px solid #142433; cursor: pointer; }
+button:hover { background: #d7e6f5; }
+.board { flex: 1; min-height: 0; }
