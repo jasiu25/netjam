@@ -2,6 +2,8 @@
 
 Avoid network traffic jams: design system architecture on a shared board (React, React Flow, Yjs, Hocuspocus).
 
+# THE APP IS COMPLETELY VIBECODED
+
 ## Running locally
 Requires Node.js 22.13 or newer.
 
