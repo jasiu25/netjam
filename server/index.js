@@ -13,6 +13,11 @@ db.exec(`
 `)
 // Migration: who can open the board with just the link ('none', 'viewer', 'editor').
 try { db.exec("ALTER TABLE boards ADD COLUMN link TEXT DEFAULT 'none'") } catch {}
+try { db.exec('ALTER TABLE boards ADD COLUMN title TEXT') } catch {}
+// Boards opened through a link, so they show up on the home page.
+db.exec('CREATE TABLE IF NOT EXISTS visits(board TEXT, user TEXT, PRIMARY KEY(board, user))')
+// Ids of deleted boards, so an old link can't recreate them.
+db.exec('CREATE TABLE IF NOT EXISTS deleted(id TEXT PRIMARY KEY)')
 const get = (sql, ...a) => db.prepare(sql).get(...a)
 const all = (sql, ...a) => db.prepare(sql).all(...a)
 const run = (sql, ...a) => db.prepare(sql).run(...a)
@@ -21,6 +26,7 @@ const userFor = token => get('SELECT user FROM sessions WHERE token=? AND expire
 
 // The first person to open a new room becomes its owner.
 function roleFor(board, user) {
+  if (get('SELECT 1 FROM deleted WHERE id=?', board)) return
   if (!get('SELECT 1 FROM boards WHERE id=?', board)) {
     if (get("SELECT COUNT(*) AS n FROM members WHERE user=? AND role='owner'", user).n >= 50) return
     run('INSERT INTO boards(id) VALUES(?)', board)
@@ -29,6 +35,7 @@ function roleFor(board, user) {
   const member = get('SELECT role FROM members WHERE board=? AND user=?', board, user)
   const { link } = get('SELECT link FROM boards WHERE id=?', board)
   if (member?.role === 'owner' || link === 'none') return member?.role
+  run('INSERT OR IGNORE INTO visits VALUES(?,?)', board, user)
   return link === 'editor' ? 'editor' : member?.role || 'viewer'
 }
 
@@ -38,6 +45,7 @@ function reconnect(board) {
 }
 
 function addVersion(board, state) {
+  if (!get('SELECT 1 FROM boards WHERE id=?', board)) return
   run('INSERT INTO versions(board,state,created) VALUES(?,?,?)', board, state, Date.now())
   run('DELETE FROM versions WHERE board=? AND id NOT IN (SELECT id FROM versions WHERE board=? ORDER BY id DESC LIMIT 50)', board, board)
 }
@@ -89,9 +97,35 @@ async function api(req) {
     run('DELETE FROM sessions WHERE user=? AND token!=?', user, sha(req.headers.authorization.slice(7)))
     return {}
   }
+  if (action === 'boards' && !board) return all(`
+    SELECT b.id, b.title, m.user IS NOT NULL AND m.role = 'owner' AS mine
+    FROM boards b LEFT JOIN members m ON m.board = b.id AND m.user = ?
+    WHERE m.user IS NOT NULL
+       OR (b.link != 'none' AND b.id IN (SELECT board FROM visits WHERE user = ?))
+    ORDER BY b.rowid DESC`, user, user)
   const role = action === 'boards' && board && roleFor(board, user)
   if (!role) throw [403, 'No access to this board']
 
+  if (sub === 'delete' && req.method === 'POST') {
+    if (role !== 'owner') throw [403, 'Only the owner can delete']
+    run('INSERT INTO deleted VALUES(?)', board)
+    run('DELETE FROM boards WHERE id=?', board)
+    for (const table of ['members', 'versions', 'visits']) run(`DELETE FROM ${table} WHERE board=?`, board)
+    reconnect(board)
+    return {}
+  }
+  if (sub === 'leave' && req.method === 'POST') {
+    if (role === 'owner') throw [400, 'Owners delete the board instead']
+    run('DELETE FROM members WHERE board=? AND user=?', board, user)
+    run('DELETE FROM visits WHERE board=? AND user=?', board, user)
+    reconnect(board)
+    return {}
+  }
+  if (sub === 'title' && req.method === 'POST') {
+    if (role !== 'owner') throw [403, 'Only the owner can rename']
+    run('UPDATE boards SET title=? WHERE id=?', String(body.title).trim().slice(0, 60), board)
+    return {}
+  }
   if (sub === 'sharing') {
     if (role !== 'owner') throw [403, 'Only the owner can share']
     return {

@@ -1,6 +1,6 @@
-# Chokepoint
+# Netjam
 
-Design system architecture on a shared board (React, React Flow, Yjs, Hocuspocus).
+Avoid network traffic jams: design system architecture on a shared board (React, React Flow, Yjs, Hocuspocus).
 
 ## Running locally
 Requires Node.js 22.13 or newer.

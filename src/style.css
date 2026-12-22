@@ -1,52 +1,85 @@
-:root { --ink: #e6e9f2; --muted: #8b93a7; --line: #2a3042; --bg: #0f121a; --panel: #171b26; --accent: #7c6cff; color-scheme: dark; }
+:root { --bg: #07050d; --side: #17161a; --panel: #1f1e22; --raised: #2b2a2f; --line: #2f2e34; --ink: #f4f3f8; --muted: #8e8c96; --accent: #6693ff; --solid: #f6f4fc; --bad: #ff6f66; color-scheme: dark; }
 html, body, #root, main { height: 100%; margin: 0; }
-body { font: 14px/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+body { font: 500 14px/1.4 Urbanist, system-ui, sans-serif; background: var(--bg); color: var(--ink); }
 main { display: flex; flex-direction: column; }
-nav, .sim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.sim { gap: 16px; color: var(--muted); }
-.brand { font-weight: 800; font-size: 17px; margin-right: 12px; }
-.spacer { flex: 1; }
-button, input, select { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 6px 12px; }
+a { color: inherit; text-decoration: none; }
+h1, h2 { font-weight: 600; margin: 0 0 6px; }
+button, input, select { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid transparent; border-radius: 12px; padding: 9px 14px; }
 button { cursor: pointer; }
-button:hover { border-color: var(--accent); color: var(--accent); }
+button:hover { background: var(--raised); }
+button:disabled { opacity: .5; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-input[type=range] { padding: 0; accent-color: var(--accent); }
-.board { flex: 1; min-height: 0; position: relative; }
-aside { position: absolute; top: 12px; right: 12px; width: 210px; display: grid; gap: 10px; padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px #172b4522; z-index: 5; }
-aside input { width: 100%; box-sizing: border-box; }
+button.primary { background: var(--solid); color: #100e18; font-weight: 700; }
+button.danger:hover { color: var(--bad); }
+button.link { border: 0; background: none; padding: 0; color: var(--accent); }
 label { display: grid; gap: 4px; }
-.react-flow__node-default { border: 1px solid var(--line); border-top: 5px solid var(--c, var(--muted)); border-radius: 8px; font-size: 13px; padding: 10px; }
-.kind-Client { --c: #7c4dd8; } .kind-Server { --c: #2456d6; } .kind-Database { --c: #0f8a7e; }
-.kind-Cache { --c: #d9780f; } .kind-Queue { --c: #c2417a; }
-.react-flow__node.ok { background: #12372a; }
-.react-flow__node.busy { background: #463a10; }
-.react-flow__node.over { background: #4d1a1f; box-shadow: 0 0 0 3px #d12f2f; }
-.react-flow__node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
-.react-flow__edge.selected .react-flow__edge-path { stroke: #d12f2f; stroke-width: 3; }
+input[type=range] { padding: 0; accent-color: var(--accent); }
+
+nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 16px; }
+.brand { font-weight: 700; font-size: 19px; margin-right: 8px; }
+.back, .info { color: var(--muted); }
+.spacer { flex: 1; }
+.status { color: #ffd45c; font-size: 12px; } .status.good { color: #6ee7a0; }
+
+.workspace { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 12px 12px; }
+.palette { width: 150px; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--side); border-radius: 20px; overflow-y: auto; }
+.palette p { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
+.palette button { text-align: left; cursor: grab; }
+.board { flex: 1; min-width: 0; position: relative; background: var(--side); border-radius: 20px; overflow: hidden; }
+.react-flow { --xy-background-color: var(--side); }
+.react-flow__node-default, .react-flow__node-input { width: 150px; padding: 14px 10px; font-size: 14px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 16px; }
+.react-flow__node.selected { border-color: var(--solid); }
+.react-flow__node.busy { border-color: #ffd45c; }
+.react-flow__node.over { border-color: var(--bad); background: #3a2327; }
+.react-flow__handle { width: 8px; height: 8px; background: var(--muted); border: 0; }
+.react-flow__edge .react-flow__edge-path { stroke: #6d6b76; stroke-width: 1.5; }
+.react-flow__edge.animated .react-flow__edge-path { stroke: var(--accent); }
+.react-flow__edge.selected .react-flow__edge-path { stroke: var(--bad); stroke-width: 2.5; }
 .cursor { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 12px; z-index: 1000; }
-.auth { display: grid; gap: 10px; width: min(300px, 90%); margin: 12vh auto; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-.auth h1 { margin: 0 0 8px; }
-dialog { width: min(380px, 90%); border: 1px solid var(--line); border-radius: 12px; padding: 20px; color: var(--ink); }
-dialog::backdrop { background: #172b4566; }
+aside { position: absolute; top: 12px; right: 12px; width: 210px; display: grid; gap: 10px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 20px; z-index: 5; }
+aside input { width: 100%; box-sizing: border-box; background: var(--raised); }
+
+.home { height: 100%; overflow-y: auto; }
+.content { max-width: 1000px; margin: 0 auto; padding: 24px 20px; }
+.content > p { color: var(--muted); margin: 0 0 20px; }
+.content section { margin-top: 32px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 12px; }
+.card { display: flex; flex-direction: column; gap: 14px; padding: 18px; background: var(--panel); border-radius: 22px; }
+.card a { font-size: 18px; font-weight: 600; padding-bottom: 24px; }
+.card:hover { background: var(--raised); }
+.actions { display: flex; gap: 8px; } .actions button { background: var(--raised); }
+
+.user { position: relative; margin-left: auto; }
+.user summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; }
+.avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: #07050d; font-weight: 700; }
+.menu { position: absolute; right: 0; top: 44px; z-index: 20; display: grid; gap: 4px; width: 190px; padding: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.menu > button { text-align: left; }
+
+.auth { width: min(360px, 90%); box-sizing: border-box; margin: 10vh auto; padding: 32px; background: var(--side); border-radius: 24px; }
+.auth p { margin: 0; color: var(--muted); }
+.auth form { display: grid; gap: 14px; margin: 16px 0; }
+.auth input:not([type=checkbox]) { background: var(--raised); }
+.auth p[role=alert] { color: var(--bad); } .auth p[role=alert]:empty { display: none; }
+.check { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+
+dialog { width: min(380px, 90%); color: var(--ink); background: var(--side); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+dialog::backdrop { background: #000a; }
+dialog input, dialog select { background: var(--raised); }
 dialog label { margin-bottom: 10px; }
 dialog form, .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; justify-content: space-between; align-items: center; }
-.workspace { flex: 1; min-height: 0; display: flex; }
-.palette { width: 150px; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; }
-.palette p { margin: 0; color: var(--muted); font-size: 12px; }
-.palette button { text-align: left; cursor: grab; border-left: 4px solid var(--c); padding: 10px; }
-.info { color: var(--muted); }
-.react-flow { --xy-background-color: var(--bg); }
-.react-flow__node-default { background: var(--panel); color: var(--ink); }
-@media (max-width: 600px) { .palette { width: 100px; padding: 8px; } }
-.react-flow__node.ok { background: #12372a; } .react-flow__node.busy { background: #463a10; } .react-flow__node.over { background: #4d1a1f; }
-/* Theme: flat dark surfaces, green accent, neon connections */
-:root { --ink: #ededed; --muted: #8f8f8f; --line: #2e2e2e; --bg: #121212; --panel: #1c1c1c; --accent: #3ecf8e; }
-button.primary { color: #08150f; font-weight: 600; box-shadow: 0 0 16px #3ecf8e66; }
-.react-flow__node-input { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-top: 5px solid var(--c); border-radius: 8px; font-size: 13px; padding: 10px; width: 150px; }
-.react-flow__edge .react-flow__edge-path { stroke: #3ecf8e; stroke-width: 2; filter: drop-shadow(0 0 4px #3ecf8e); }
-.react-flow__edge.selected .react-flow__edge-path { stroke: #ff4d6d; filter: drop-shadow(0 0 6px #ff4d6d); }
-.react-flow__handle { background: #3ecf8e; box-shadow: 0 0 6px #3ecf8e; }
-.react-flow__node:hover { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
-.react-flow__node.over { box-shadow: 0 0 0 2px #ff4d6d, 0 0 20px #ff4d6d; }
-.status { color: #f5b942; font-size: 12px; } .status.good { color: var(--accent); }
+dialog form.stack { display: grid; gap: 4px; margin: 14px 0 0; }
+.buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.hint, small { color: var(--muted); } small { display: block; }
+.versions { max-height: 50vh; overflow-y: auto; margin-bottom: 14px; }
+.versions .row { padding: 8px 0; border-bottom: 1px solid var(--line); }
+body { user-select: none; } input { user-select: text; }
+.react-flow__selection, .react-flow__nodesselection-rect { background: #6693ff1f; border: 1px solid var(--accent); }
+/* stacked dialog form fills the whole width */
+dialog form.stack { grid-template-columns: 1fr; }
+dialog form.stack input { width: 100%; box-sizing: border-box; }
+/* the whole board card is clickable, its buttons stay on top */
+.card { position: relative; }
+.card a::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }
+.actions { position: relative; z-index: 1; align-self: flex-start; }
+.cursor svg { display: block; margin: -2px 0 0 -2px; filter: drop-shadow(0 1px 2px #000a); }
+.cursor span { display: inline-block; margin-left: 12px; padding: 2px 8px; border-radius: 8px; color: #0b0a10; font-weight: 700; }

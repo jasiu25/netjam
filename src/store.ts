@@ -3,11 +3,7 @@ import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Node, Edge } from '@xyflow/react'
 
 // The room id lives in the URL hash, so sharing the link shares the board.
-let room = location.hash.slice(1)
-if (!room) {
-  room = crypto.randomUUID()
-  history.replaceState(null, '', `#${room}`)
-}
+const room = location.hash.slice(1) // empty on the home page
 window.addEventListener('hashchange', () => location.reload())
 
 // The whole board state lives in a Yjs document.
@@ -31,18 +27,19 @@ export async function api(path: string, body?: object) {
 export const logout = async () => { await api('logout', {}).catch(() => {}); localStorage.removeItem('session'); location.reload() }
 
 export { room }
-export const provider = new HocuspocusProvider({
+export const provider = (room && session.token ? new HocuspocusProvider({
   url: WS,
   token: session.token || 'none',
   name: room,
   document: doc,
-})
+}) : null) as HocuspocusProvider // only board views use it
 
 export const me = {
   name: session.name || 'Guest',
-  color: `hsl(${Math.floor(Math.random() * 360)} 70% 40%)`,
+  // bright colors that stand out on the dark board
+  color: ['#ffd43b', '#4ade80', '#38bdf8', '#ff7ab6', '#ff9f43', '#c4a1ff'][Math.floor(Math.random() * 6)],
 }
-provider.setAwarenessField('user', me)
+provider?.setAwarenessField('user', me)
 
 // Only local changes are tracked, so undo never reverts other people's work.
 // Each editable field has its own key, so concurrent edits don't overwrite each other.
@@ -58,8 +55,8 @@ export const readNodes = (): Node[] => [...yNodes.values()].map(n => {
 })
 
 export let online = false
-provider.on('status', (e: { status: string }) => { online = e.status === 'connected' })
-window.addEventListener('beforeunload', e => { if (provider.unsyncedChanges > 0) e.preventDefault() })
+provider?.on('status', (e: { status: string }) => { online = e.status === 'connected' })
+window.addEventListener('beforeunload', e => { if (provider?.unsyncedChanges > 0) e.preventDefault() })
 
 export const LOCAL = 'local'
 export const undo = new Y.UndoManager([yNodes, yEdges, yProps], { trackedOrigins: new Set([LOCAL]) })

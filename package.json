@@ -1,5 +1,5 @@
 {
-  "name": "chokepoint",
+  "name": "netjam",
   "private": true,
   "type": "module",
   "scripts": { "dev": "vite", "build": "vite build", "server": "node server/index.js" },

@@ -21,8 +21,12 @@ export default function Cursors() {
   return (
     <ViewportPortal>
       {peers.map(p => (
-        <div key={p.id} className="cursor" style={{ transform: `translate(${p.x}px, ${p.y}px)`, color: p.color }}>
-          ▲ {p.name}
+        <div key={p.id} className="cursor" style={{ transform: `translate(${p.x}px, ${p.y}px)` }}>
+          <svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true">
+            <path d="M2 2 L2 18 L6.5 14 L9.5 20.5 L13 19 L10 12.5 L16.5 12 Z"
+              fill={p.color} stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
+          </svg>
+          <span style={{ background: p.color }}>{p.name}</span>
         </div>
       ))}
     </ViewportPortal>

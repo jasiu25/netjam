@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, type ReactFlowInstance,
   type Node, type Edge, type NodeChange, type EdgeChange, type Connection } from '@xyflow/react'
-import { yNodes, yEdges, undo, change, provider, session, yProps, setProp, readNodes } from './store'
+import { yNodes, yEdges, undo, change, provider, session, yProps, setProp, readNodes, room } from './store'
 import Panel, { useRole } from './Panel'
 import Auth from './Auth'
 import { simulate, params } from './sim'
+import Home from './Home'
 import Status from './Status'
 import Inspector from './Inspector'
 import Cursors from './Cursors'
@@ -18,7 +19,8 @@ function merge<T extends { id: string }>(prev: T[], next: T[]): T[] {
 }
 
 export default function App() {
-  return session.token ? <Board /> : <Auth />
+  if (!session.token) return <Auth />
+  return room ? <Board /> : <Home />
 }
 
 function Board() {
@@ -30,7 +32,21 @@ function Board() {
   // Simulation settings are local, so viewers can experiment too.
   const [running, setRunning] = useState(false)
   const sim = running ? simulate(nodes, edges) : null
-  const selected = nodes.find(n => n.selected)
+  const picked = nodes.filter(n => n.selected)
+  const selected = picked.length === 1 ? picked[0] : undefined
+
+  // Ctrl+A (Cmd+A on macOS) selects everything on the board.
+  useEffect(() => {
+    const selectAll = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea, select, dialog')
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a' || typing) return
+      e.preventDefault()
+      setNodes(p => p.map(n => ({ ...n, selected: true })))
+      setEdges(p => p.map(x => ({ ...x, selected: true })))
+    }
+    window.addEventListener('keydown', selectAll)
+    return () => window.removeEventListener('keydown', selectAll)
+  }, [])
 
   // Queue backlog builds up (and drains) every second while running.
   const [backlog, setBacklog] = useState<Record<string, number>>({})
@@ -134,7 +150,8 @@ function Board() {
   return (
     <main>
       <nav>
-        <span className="brand">Chokepoint</span>
+        <a className="brand" href="#">Netjam</a>
+        <a className="back" href="#">← My boards</a>
         {canEdit && <>
           <button onClick={() => undo.undo()}>Undo</button>
           <button onClick={() => undo.redo()}>Redo</button>
