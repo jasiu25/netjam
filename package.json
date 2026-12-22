@@ -1,11 +1,9 @@
 {
-  "name": "loadboard",
+  "name": "tablica-architektury",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "vite", "build": "vite build", "server": "node server/index.js" },
+  "scripts": { "dev": "vite", "build": "vite build" },
   "dependencies": {
-    "@hocuspocus/provider": "^2.15.0",
-    "@hocuspocus/server": "^2.15.0",
     "@xyflow/react": "^12.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

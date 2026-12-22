@@ -1,24 +1,15 @@
-# Loadboard
+# Tablica architektury
 
-Design system architecture on a shared board (React, React Flow, Yjs, Hocuspocus).
+Projektowanie architektury systemów na tablicy (React, React Flow, Yjs).
 
-## Running locally
-Requires Node.js 20 or newer.
+## Uruchomienie
+Potrzebny Node.js 20 lub nowszy.
 
     npm install
-    npm run server   # terminal 1: sync server on port 1234
-    npm run dev      # terminal 2: the app
+    npm run dev
 
-Open the app, click "Copy invite link" and paste it into a second window.
-
-## Deployment
-GitHub Pages hosts only the frontend. Host `server/` elsewhere and set the
-`WS_URL` repository variable (wss://...) to its address.
-
-There is no authentication yet: anyone with a room link can edit it.
-
-## Roadmap
-- [x] Single-user board
-- [x] Live collaboration
-- [ ] Accounts and version history
-- [ ] Traffic simulation
+## Plan
+- [x] Tablica dla jednej osoby
+- [ ] Współpraca na żywo
+- [ ] Konta i historia wersji
+- [ ] Symulacja ruchu

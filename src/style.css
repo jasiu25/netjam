@@ -5,5 +5,3 @@ nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border-bottom: 2p
 button { font: inherit; padding: 6px 12px; background: #fff; color: inherit; border: 1px solid #142433; cursor: pointer; }
 button:hover { background: #d7e6f5; }
 .board { flex: 1; min-height: 0; }
-.cursor { position: absolute; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 12px; z-index: 1000; }
-.react-flow__edge.selected .react-flow__edge-path { stroke: #d12f2f; stroke-width: 3; }
