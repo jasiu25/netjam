@@ -1,5 +1,4 @@
 import * as Y from 'yjs'
-import { IndexeddbPersistence } from 'y-indexeddb'
 import { HocuspocusProvider } from '@hocuspocus/provider'
 import type { Node, Edge } from '@xyflow/react'
 
@@ -16,15 +15,31 @@ export const doc = new Y.Doc()
 export const yNodes = doc.getMap<Node>('nodes')
 export const yEdges = doc.getMap<Edge>('edges')
 
-new IndexeddbPersistence(`loadboard-${room}`, doc) // local copy in the browser
+const WS = import.meta.env.VITE_WS_URL || `ws://${location.hostname}:1234`
+export const session: { token?: string; name?: string } = JSON.parse(localStorage.getItem('session') || '{}')
+
+export async function api(path: string, body?: object) {
+  const res = await fetch(WS.replace(/^ws/, 'http').replace(/\/$/, '') + '/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${session.token}` },
+    body: body && JSON.stringify(body),
+  })
+  const data = await res.json()
+  if (!res.ok) throw new Error(data.error)
+  return data
+}
+export const logout = () => { localStorage.removeItem('session'); location.reload() }
+
+export { room }
 export const provider = new HocuspocusProvider({
-  url: import.meta.env.VITE_WS_URL || `ws://${location.hostname}:1234`,
+  url: WS,
+  token: session.token || 'none',
   name: room,
   document: doc,
 })
 
 export const me = {
-  name: `Guest ${Math.floor(Math.random() * 100)}`,
+  name: session.name || 'Guest',
   color: `hsl(${Math.floor(Math.random() * 360)} 70% 40%)`,
 }
 provider.setAwarenessField('user', me)

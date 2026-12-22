@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { ReactFlow, Background, Controls, applyNodeChanges, applyEdgeChanges, type ReactFlowInstance,
   type Node, type Edge, type NodeChange, type EdgeChange, type Connection } from '@xyflow/react'
-import { yNodes, yEdges, undo, change, provider } from './store'
+import { yNodes, yEdges, undo, change, provider, session } from './store'
+import Panel, { useRole } from './Panel'
+import Auth from './Auth'
 import Cursors from './Cursors'
 
 const BLOCKS = ['Client', 'Server', 'Database', 'Cache', 'Queue']
@@ -13,6 +15,12 @@ function merge<T extends { id: string }>(prev: T[], next: T[]): T[] {
 }
 
 export default function App() {
+  return session.token ? <Board /> : <Auth />
+}
+
+function Board() {
+  const role = useRole()
+  const canEdit = role === 'owner' || role === 'editor'
   const [nodes, setNodes] = useState<Node[]>([])
   const [edges, setEdges] = useState<Edge[]>([])
 
@@ -38,7 +46,7 @@ export default function App() {
 
   const onNodesChange = (changes: NodeChange[]) => {
     setNodes(p => applyNodeChanges(changes, p))
-    change(() => changes.forEach(c => {
+    if (canEdit) change(() => changes.forEach(c => {
       if (c.type === 'remove') yNodes.delete(c.id)
       if (c.type === 'position' && c.position) {
         const node = yNodes.get(c.id)
@@ -49,7 +57,7 @@ export default function App() {
 
   const onEdgesChange = (changes: EdgeChange[]) => {
     setEdges(p => applyEdgeChanges(changes, p))
-    change(() => changes.forEach(c => { if (c.type === 'remove') yEdges.delete(c.id) }))
+    if (canEdit) change(() => changes.forEach(c => { if (c.type === 'remove') yEdges.delete(c.id) }))
   }
 
   const onConnect = (c: Connection) => change(() => {
@@ -58,6 +66,7 @@ export default function App() {
   })
 
   const rename = (_: unknown, node: Node) => {
+    if (!canEdit) return
     const label = prompt('Block name', String(node.data.label))?.trim()
     const current = yNodes.get(node.id)
     if (label && current) change(() => yNodes.set(node.id, { ...current, data: { label } }))
@@ -66,17 +75,20 @@ export default function App() {
   return (
     <main>
       <nav>
+        {canEdit && <>
         {BLOCKS.map(b => <button key={b} onClick={() => add(b)}>Add {b}</button>)}
         <button onClick={() => undo.undo()}>Undo</button>
         <button onClick={() => undo.redo()}>Redo</button>
-        <button onClick={() => navigator.clipboard?.writeText(location.href)}>Copy invite link</button>
+        </>}
+        <Panel role={role} />
       </nav>
       <div className="board" onPointerMove={moveCursor}
         onPointerLeave={() => provider.setAwarenessField('cursor', null)}>
         <ReactFlow onInit={i => { flow.current = i }} nodes={nodes} edges={edges} onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange} onConnect={onConnect} onNodeDoubleClick={rename} zoomOnDoubleClick={false}
-          onEdgeDoubleClick={(_, edge) => change(() => yEdges.delete(edge.id))}
-          deleteKeyCode={['Delete', 'Backspace']}>
+          onEdgeDoubleClick={(_, edge) => canEdit && change(() => yEdges.delete(edge.id))}
+          nodesDraggable={canEdit} nodesConnectable={canEdit}
+          deleteKeyCode={canEdit ? ['Delete', 'Backspace'] : null}>
           <Background /><Controls /><Cursors />
         </ReactFlow>
       </div>
