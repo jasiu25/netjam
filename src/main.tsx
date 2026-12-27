@@ -1,3 +1,5 @@
+// Application entry point.
+
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import '@xyflow/react/dist/style.css'
