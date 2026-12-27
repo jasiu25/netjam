@@ -3,19 +3,12 @@
 **Avoid network traffic jams.** Netjam is a collaborative board for designing system
 architecture and checking where it gets clogged before you build it.
 
-<<<<<<< HEAD
-# THE APP IS COMPLETELY VIBECODED
-
-## Running locally
-Requires Node.js 22.13 or newer.
-=======
 ## Features
 - Drag and drop blocks: Client, Server, Database, Cache, Queue
 - Traffic simulation with latency, overload and dropped requests
 - Live collaboration with cursors
 - Accounts, per-board roles (owner, editor, viewer) and link sharing
 - Autosave and version history
->>>>>>> 5377f12 (Format code, add comments and README)
 
 ## Tech stack
 React, TypeScript, React Flow, Yjs, Hocuspocus, SQLite, Vite.
