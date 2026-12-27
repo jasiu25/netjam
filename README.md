@@ -11,13 +11,14 @@ architecture and checking where it gets clogged before you build it.
 - Autosave and version history
 
 ## Tech stack
-React, TypeScript, React Flow, Yjs, Hocuspocus, SQLite, Vite.
+React, TypeScript, React Flow, Yjs, Hocuspocus, PostgreSQL, Vite.
 
 ## Getting started
 You need Node.js 22.13 or newer.
 
 ```bash
 npm install
+# create .env with DATABASE_URL=postgresql://...
 npm run server   # terminal 1: API and sync server, port 1234
 npm run dev      # terminal 2: web app, http://localhost:5173
 ```
@@ -58,13 +59,13 @@ src/style.css     styles
 | Variable | Used by | Purpose |
 | --- | --- | --- |
 | `PORT` | server | Port (default 1234) |
-| `DB_PATH` | server | Database file (default `loadboard.db`) |
+| `DATABASE_URL` | server | PostgreSQL connection string (required) |
 | `VITE_WS_URL` | web app | Server address, e.g. `wss://example.com` |
 
 ## Deployment
 The included workflow publishes the web app to GitHub Pages (Settings → Pages →
 Source: GitHub Actions). Pages cannot run the server, so host it separately on a
-machine with a persistent disk and HTTPS, then set the `WS_URL` repository variable.
+service with HTTPS, with a PostgreSQL database, then set the `WS_URL` repository variable.
 
 ## Known limitations
 - No password reset.

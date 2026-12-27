@@ -1,0 +1,606 @@
+diff --git a/.gitignore b/.gitignore
+index 61c342a..77744d6 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -1,3 +1,4 @@
+ node_modules
+ dist
+ *.db*
++.env
+diff --git a/README.md b/README.md
+index 9f828d2..371c0a0 100644
+--- a/README.md
++++ b/README.md
+@@ -11,13 +11,14 @@ architecture and checking where it gets clogged before you build it.
+ - Autosave and version history
+ 
+ ## Tech stack
+-React, TypeScript, React Flow, Yjs, Hocuspocus, SQLite, Vite.
++React, TypeScript, React Flow, Yjs, Hocuspocus, PostgreSQL, Vite.
+ 
+ ## Getting started
+ You need Node.js 22.13 or newer.
+ 
+ ```bash
+ npm install
++# create .env with DATABASE_URL=postgresql://...
+ npm run server   # terminal 1: API and sync server, port 1234
+ npm run dev      # terminal 2: web app, http://localhost:5173
+ ```
+@@ -58,13 +59,13 @@ src/style.css     styles
+ | Variable | Used by | Purpose |
+ | --- | --- | --- |
+ | `PORT` | server | Port (default 1234) |
+-| `DB_PATH` | server | Database file (default `loadboard.db`) |
++| `DATABASE_URL` | server | PostgreSQL connection string (required) |
+ | `VITE_WS_URL` | web app | Server address, e.g. `wss://example.com` |
+ 
+ ## Deployment
+ The included workflow publishes the web app to GitHub Pages (Settings → Pages →
+ Source: GitHub Actions). Pages cannot run the server, so host it separately on a
+-machine with a persistent disk and HTTPS, then set the `WS_URL` repository variable.
++service with HTTPS, with a PostgreSQL database, then set the `WS_URL` repository variable.
+ 
+ ## Known limitations
+ - No password reset.
+diff --git a/package-lock.json b/package-lock.json
+index 55cadbf..1372dcf 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -9,6 +9,7 @@
+         "@hocuspocus/provider": "^2.15.0",
+         "@hocuspocus/server": "^2.15.0",
+         "@xyflow/react": "^12.3.0",
++        "pg": "^8.23.1",
+         "react": "^18.3.1",
+         "react-dom": "^18.3.1",
+         "yjs": "^13.6.0"
+@@ -1856,6 +1857,95 @@
+         "node": ">=18"
+       }
+     },
++    "node_modules/pg": {
++      "version": "8.23.1",
++      "resolved": "https://registry.npmjs.org/pg/-/pg-8.23.1.tgz",
++      "integrity": "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ==",
++      "license": "MIT",
++      "dependencies": {
++        "pg-connection-string": "^2.14.1",
++        "pg-pool": "^3.14.0",
++        "pg-protocol": "^1.16.1",
++        "pg-types": "2.2.0",
++        "pgpass": "1.0.5"
++      },
++      "engines": {
++        "node": ">= 16.0.0"
++      },
++      "optionalDependencies": {
++        "pg-cloudflare": "^1.4.1"
++      },
++      "peerDependencies": {
++        "pg-native": ">=3.0.1"
++      },
++      "peerDependenciesMeta": {
++        "pg-native": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/pg-cloudflare": {
++      "version": "1.4.1",
++      "resolved": "https://registry.npmjs.org/pg-cloudflare/-/pg-cloudflare-1.4.1.tgz",
++      "integrity": "sha512-6PQbsFWZcp9EmJEwy5cGQ2La+AMWpP46lgbb8X+U/XsHIUweYDNCpeuKck5RxL2MdVFi7krbbEi5nX4Zh7JhrQ==",
++      "license": "MIT",
++      "optional": true
++    },
++    "node_modules/pg-connection-string": {
++      "version": "2.14.1",
++      "resolved": "https://registry.npmjs.org/pg-connection-string/-/pg-connection-string-2.14.1.tgz",
++      "integrity": "sha512-qR3kGNPBLpCNtz0evbKA0Y/MRFXwSSdT+pTJvYp/bXTcReZbvX1kzF0IyTc1QnxqF7AZbOeBhNL8R5mYQZV/MA==",
++      "license": "MIT"
++    },
++    "node_modules/pg-int8": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/pg-int8/-/pg-int8-1.0.1.tgz",
++      "integrity": "sha512-WCtabS6t3c8SkpDBUlb1kjOs7l66xsGdKpIPZsg4wR+B3+u9UAum2odSsF9tnvxg80h4ZxLWMy4pRjOsFIqQpw==",
++      "license": "ISC",
++      "engines": {
++        "node": ">=4.0.0"
++      }
++    },
++    "node_modules/pg-pool": {
++      "version": "3.14.0",
++      "resolved": "https://registry.npmjs.org/pg-pool/-/pg-pool-3.14.0.tgz",
++      "integrity": "sha512-gKtPkFdQPU3DksooVLi9LsjZxrsBUZIpa+7aVx+LV5pNh0KzP4Zleud2po+ConrxbuXGBJ6Hfer6hdgpIBpBaw==",
++      "license": "MIT",
++      "peerDependencies": {
++        "pg": ">=8.0"
++      }
++    },
++    "node_modules/pg-protocol": {
++      "version": "1.16.1",
++      "resolved": "https://registry.npmjs.org/pg-protocol/-/pg-protocol-1.16.1.tgz",
++      "integrity": "sha512-p9VOFMiHB/ZbJATetbg+99PxssTVSQRnyuPSQ67mN1+1KBOjZaZ83ZQzltnxPhJwSsC3nwVjJ10DVJlerbFzLg==",
++      "license": "MIT"
++    },
++    "node_modules/pg-types": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmjs.org/pg-types/-/pg-types-2.2.0.tgz",
++      "integrity": "sha512-qTAAlrEsl8s4OiEQY69wDvcMIdQN6wdz5ojQiOy6YRMuynxenON0O5oCpJI6lshc6scgAY8qvJ2On/p+CXY0GA==",
++      "license": "MIT",
++      "dependencies": {
++        "pg-int8": "1.0.1",
++        "postgres-array": "~2.0.0",
++        "postgres-bytea": "~1.0.0",
++        "postgres-date": "~1.0.4",
++        "postgres-interval": "^1.1.0"
++      },
++      "engines": {
++        "node": ">=4"
++      }
++    },
++    "node_modules/pgpass": {
++      "version": "1.0.5",
++      "resolved": "https://registry.npmjs.org/pgpass/-/pgpass-1.0.5.tgz",
++      "integrity": "sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==",
++      "license": "MIT",
++      "dependencies": {
++        "split2": "^4.1.0"
++      }
++    },
+     "node_modules/picocolors": {
+       "version": "1.1.1",
+       "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+@@ -1905,6 +1995,45 @@
+         "node": "^10 || ^12 || >=14"
+       }
+     },
++    "node_modules/postgres-array": {
++      "version": "2.0.0",
++      "resolved": "https://registry.npmjs.org/postgres-array/-/postgres-array-2.0.0.tgz",
++      "integrity": "sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=4"
++      }
++    },
++    "node_modules/postgres-bytea": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmjs.org/postgres-bytea/-/postgres-bytea-1.0.1.tgz",
++      "integrity": "sha512-5+5HqXnsZPE65IJZSMkZtURARZelel2oXUEO8rH83VS/hxH5vv1uHquPg5wZs8yMAfdv971IU+kcPUczi7NVBQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/postgres-date": {
++      "version": "1.0.7",
++      "resolved": "https://registry.npmjs.org/postgres-date/-/postgres-date-1.0.7.tgz",
++      "integrity": "sha512-suDmjLVQg78nMK2UZ454hAG+OAW+HQPZ6n++TNDUX+L0+uUlLywnoxJKDou51Zm+zTCjrCl0Nq6J9C5hP9vK/Q==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
++    "node_modules/postgres-interval": {
++      "version": "1.2.0",
++      "resolved": "https://registry.npmjs.org/postgres-interval/-/postgres-interval-1.2.0.tgz",
++      "integrity": "sha512-9ZhXKM/rw350N1ovuWHbGxnGh/SNJ4cnxHiM0rxE4VN41wsg8P8zWn9hv/buK00RP4WvlOyr/RBDiptyxVbkZQ==",
++      "license": "MIT",
++      "dependencies": {
++        "xtend": "^4.0.0"
++      },
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/react": {
+       "version": "18.3.1",
+       "resolved": "https://registry.npmjs.org/react/-/react-18.3.1.tgz",
+@@ -2015,6 +2144,15 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/split2": {
++      "version": "4.2.0",
++      "resolved": "https://registry.npmjs.org/split2/-/split2-4.2.0.tgz",
++      "integrity": "sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==",
++      "license": "ISC",
++      "engines": {
++        "node": ">= 10.x"
++      }
++    },
+     "node_modules/tinyglobby": {
+       "version": "0.2.17",
+       "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+@@ -2195,6 +2333,15 @@
+         }
+       }
+     },
++    "node_modules/xtend": {
++      "version": "4.0.2",
++      "resolved": "https://registry.npmjs.org/xtend/-/xtend-4.0.2.tgz",
++      "integrity": "sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==",
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.4"
++      }
++    },
+     "node_modules/y-protocols": {
+       "version": "1.0.7",
+       "resolved": "https://registry.npmjs.org/y-protocols/-/y-protocols-1.0.7.tgz",
+diff --git a/package.json b/package.json
+index 695229b..d084d46 100644
+--- a/package.json
++++ b/package.json
+@@ -5,12 +5,13 @@
+   "scripts": {
+     "dev": "vite",
+     "build": "vite build",
+-    "server": "node server/index.js"
++    "server": "node --env-file-if-exists=.env server/index.js"
+   },
+   "dependencies": {
+     "@hocuspocus/provider": "^2.15.0",
+     "@hocuspocus/server": "^2.15.0",
+     "@xyflow/react": "^12.3.0",
++    "pg": "^8.23.1",
+     "react": "^18.3.1",
+     "react-dom": "^18.3.1",
+     "yjs": "^13.6.0"
+diff --git a/server/index.js b/server/index.js
+index 9f88beb..779a76d 100644
+--- a/server/index.js
++++ b/server/index.js
+@@ -1,61 +1,84 @@
+ // Netjam server: accounts, permissions, board storage and real-time sync.
+ 
+ import { Server } from '@hocuspocus/server'
+-import { DatabaseSync } from 'node:sqlite'
++import pg from 'pg'
+ import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto'
+ import * as Y from 'yjs'
+ 
+-// Database: SQLite file, created on first start
+-const db = new DatabaseSync(process.env.DB_PATH || 'loadboard.db')
+-db.exec(`
+-  CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt BLOB, hash BLOB);
+-  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user TEXT, expires INTEGER);
+-  CREATE TABLE IF NOT EXISTS boards(id TEXT PRIMARY KEY, state BLOB);
+-  CREATE TABLE IF NOT EXISTS members(board TEXT, user TEXT, role TEXT, PRIMARY KEY(board, user));
+-  CREATE TABLE IF NOT EXISTS versions(id INTEGER PRIMARY KEY, board TEXT, state BLOB, created INTEGER);
++// Database: PostgreSQL, the address comes from the DATABASE_URL variable
++if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set')
++pg.types.setTypeParser(20, Number) // return BIGINT and COUNT(*) as numbers
++const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL })
++// Hosted databases drop idle connections; that must not crash the server
++pool.on('error', (error) => console.error(error.message))
++
++await pool.query(`
++  CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY, salt BYTEA, hash BYTEA);
++  CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, username TEXT, expires BIGINT);
++  CREATE TABLE IF NOT EXISTS boards(
++    id TEXT PRIMARY KEY, state BYTEA, link TEXT DEFAULT 'none', title TEXT, seq BIGSERIAL);
++  CREATE TABLE IF NOT EXISTS members(
++    board TEXT, username TEXT, role TEXT, PRIMARY KEY(board, username));
++  CREATE TABLE IF NOT EXISTS versions(
++    id BIGSERIAL PRIMARY KEY, board TEXT, state BYTEA, created BIGINT);
++  -- boards opened through a link, so they show up on the home page
++  CREATE TABLE IF NOT EXISTS visits(
++    board TEXT, username TEXT, PRIMARY KEY(board, username));
++  -- ids of deleted boards, so an old link can't recreate them
++  CREATE TABLE IF NOT EXISTS deleted(id TEXT PRIMARY KEY);
+ `)
+-// Migration: who can open the board with just the link ('none', 'viewer', 'editor').
+-try {
+-  db.exec("ALTER TABLE boards ADD COLUMN link TEXT DEFAULT 'none'")
+-} catch {}
+-try {
+-  db.exec('ALTER TABLE boards ADD COLUMN title TEXT')
+-} catch {}
+-// Boards opened through a link, so they show up on the home page.
+-db.exec(
+-  'CREATE TABLE IF NOT EXISTS visits(board TEXT, user TEXT, PRIMARY KEY(board, user))',
+-)
+-// Ids of deleted boards, so an old link can't recreate them.
+-db.exec('CREATE TABLE IF NOT EXISTS deleted(id TEXT PRIMARY KEY)')
+ 
+-// Small helpers around prepared statements
+-const get = (sql, ...a) => db.prepare(sql).get(...a)
+-const all = (sql, ...a) => db.prepare(sql).all(...a)
+-const run = (sql, ...a) => db.prepare(sql).run(...a)
++// Small query helpers. "?" placeholders become $1, $2, ...
++const all = async (sql, ...values) => {
++  let i = 0
++  return (
++    await pool.query(
++      sql.replace(/\?/g, () => `$${++i}`),
++      values,
++    )
++  ).rows
++}
++const get = async (sql, ...values) => (await all(sql, ...values))[0]
++const run = all
+ const sha = (t) => createHash('sha256').update(t).digest('hex')
+-const userFor = (token) =>
+-  get(
+-    'SELECT user FROM sessions WHERE token=? AND expires>?',
+-    sha(token || ''),
+-    Date.now(),
++const userFor = async (token) =>
++  (
++    await get(
++      'SELECT username AS "user" FROM sessions WHERE token=? AND expires>?',
++      sha(token || ''),
++      Date.now(),
++    )
+   )?.user
+ 
+ // The first person to open a new room becomes its owner.
+ // Returns the role of a user on a board, or undefined if there is no access
+-function roleFor(board, user) {
+-  if (get('SELECT 1 FROM deleted WHERE id=?', board)) return
+-  if (!get('SELECT 1 FROM boards WHERE id=?', board)) {
++async function roleFor(board, user) {
++  if (await get('SELECT 1 FROM deleted WHERE id=?', board)) return
++  if (!(await get('SELECT 1 FROM boards WHERE id=?', board))) {
+     if (
+-      get("SELECT COUNT(*) AS n FROM members WHERE user=? AND role='owner'", user).n >= 50
++      (
++        await get(
++          "SELECT COUNT(*) AS n FROM members WHERE username=? AND role='owner'",
++          user,
++        )
++      ).n >= 50
+     )
+       return
+-    run('INSERT INTO boards(id) VALUES(?)', board)
+-    run("INSERT INTO members VALUES(?,?,'owner')", board, user)
++    await await run(
++      `WITH created AS (INSERT INTO boards(id) VALUES(?) ON CONFLICT DO NOTHING RETURNING id)
++       INSERT INTO members SELECT id, ?, 'owner' FROM created`,
++      board,
++      user,
++    )
+   }
+-  const member = get('SELECT role FROM members WHERE board=? AND user=?', board, user)
+-  const { link } = get('SELECT link FROM boards WHERE id=?', board)
++  const member = await get(
++    'SELECT role FROM members WHERE board=? AND username=?',
++    board,
++    user,
++  )
++  const { link } = await get('SELECT link FROM boards WHERE id=?', board)
+   if (member?.role === 'owner' || link === 'none') return member?.role
+-  run('INSERT OR IGNORE INTO visits VALUES(?,?)', board, user)
++  await run('INSERT INTO visits VALUES(?,?) ON CONFLICT DO NOTHING', board, user)
+   return link === 'editor' ? 'editor' : member?.role || 'viewer'
+ }
+ 
+@@ -68,10 +91,15 @@ function reconnect(board) {
+ }
+ 
+ // Stores a snapshot and keeps only the 50 newest
+-function addVersion(board, state) {
+-  if (!get('SELECT 1 FROM boards WHERE id=?', board)) return
+-  run('INSERT INTO versions(board,state,created) VALUES(?,?,?)', board, state, Date.now())
+-  run(
++async function addVersion(board, state) {
++  if (!(await get('SELECT 1 FROM boards WHERE id=?', board))) return
++  await run(
++    'INSERT INTO versions(board,state,created) VALUES(?,?,?)',
++    board,
++    state,
++    Date.now(),
++  )
++  await run(
+     'DELETE FROM versions WHERE board=? AND id NOT IN (SELECT id FROM versions WHERE board=? ORDER BY id DESC LIMIT 50)',
+     board,
+     board,
+@@ -102,43 +130,51 @@ async function api(req) {
+       throw [400, 'Name: 3-20 letters/digits. Password: 8+ characters.']
+     if (action === 'login') limit(`login:${name}`, 10, 15 * 60_000)
+     else limit(`register:${req.socket.remoteAddress}`, 20, 3_600_000)
+-    let user = get('SELECT * FROM users WHERE name=?', name)
++    let user = await get('SELECT * FROM users WHERE name=?', name)
+     if (action === 'register') {
+       if (user) throw [409, 'Name already taken']
+       const salt = randomBytes(16)
+       user = { salt, hash: scryptSync(password, salt, 64) }
+-      run('INSERT INTO users VALUES(?,?,?)', name, salt, user.hash)
++      await run('INSERT INTO users VALUES(?,?,?)', name, salt, user.hash)
+     } else if (!user || !timingSafeEqual(scryptSync(password, user.salt, 64), user.hash))
+       throw [401, 'Wrong name or password']
+     const token = randomBytes(32).toString('hex')
+-    run('INSERT INTO sessions VALUES(?,?,?)', sha(token), name, Date.now() + 30 * 864e5)
++    await run(
++      'INSERT INTO sessions VALUES(?,?,?)',
++      sha(token),
++      name,
++      Date.now() + 30 * 864e5,
++    )
+     return { token, name }
+   }
+ 
+   // Everything below requires a valid session
+-  const user = userFor(req.headers.authorization?.slice(7))
++  const user = await userFor(req.headers.authorization?.slice(7))
+   if (!user) throw [401, 'Please log in']
+ 
+   // Account actions
+   if (action === 'logout') {
+-    run('DELETE FROM sessions WHERE token=?', sha(req.headers.authorization.slice(7)))
++    await run(
++      'DELETE FROM sessions WHERE token=?',
++      sha(req.headers.authorization.slice(7)),
++    )
+     return {}
+   }
+   if (action === 'password') {
+     limit(`password:${user}`, 10, 15 * 60_000)
+-    const row = get('SELECT * FROM users WHERE name=?', user)
++    const row = await get('SELECT * FROM users WHERE name=?', user)
+     if (!timingSafeEqual(scryptSync(String(body.old), row.salt, 64), row.hash))
+       throw [400, 'Wrong current password']
+     if (String(body.password).length < 8) throw [400, 'Password: 8+ characters']
+     const salt = randomBytes(16)
+-    run(
++    await run(
+       'UPDATE users SET salt=?, hash=? WHERE name=?',
+       salt,
+       scryptSync(String(body.password), salt, 64),
+       user,
+     )
+-    run(
+-      'DELETE FROM sessions WHERE user=? AND token!=?',
++    await run(
++      'DELETE FROM sessions WHERE username=? AND token!=?',
+       user,
+       sha(req.headers.authorization.slice(7)),
+     )
+@@ -147,39 +183,39 @@ async function api(req) {
+ 
+   // Board list for the home page
+   if (action === 'boards' && !board)
+-    return all(
++    return await all(
+       `
+-    SELECT b.id, b.title, m.user IS NOT NULL AND m.role = 'owner' AS mine
+-    FROM boards b LEFT JOIN members m ON m.board = b.id AND m.user = ?
+-    WHERE m.user IS NOT NULL
+-       OR (b.link != 'none' AND b.id IN (SELECT board FROM visits WHERE user = ?))
+-    ORDER BY b.rowid DESC`,
++    SELECT b.id, b.title, m.username IS NOT NULL AND m.role = 'owner' AS mine
++    FROM boards b LEFT JOIN members m ON m.board = b.id AND m.username = ?
++    WHERE m.username IS NOT NULL
++       OR (b.link != 'none' AND b.id IN (SELECT board FROM visits WHERE username = ?))
++    ORDER BY b.seq DESC`,
+       user,
+       user,
+     )
+-  const role = action === 'boards' && board && roleFor(board, user)
++  const role = action === 'boards' && board && (await roleFor(board, user))
+   if (!role) throw [403, 'No access to this board']
+ 
+   // Board management
+   if (sub === 'delete' && req.method === 'POST') {
+     if (role !== 'owner') throw [403, 'Only the owner can delete']
+-    run('INSERT INTO deleted VALUES(?)', board)
+-    run('DELETE FROM boards WHERE id=?', board)
++    await run('INSERT INTO deleted VALUES(?)', board)
++    await run('DELETE FROM boards WHERE id=?', board)
+     for (const table of ['members', 'versions', 'visits'])
+-      run(`DELETE FROM ${table} WHERE board=?`, board)
++      await run(`DELETE FROM ${table} WHERE board=?`, board)
+     reconnect(board)
+     return {}
+   }
+   if (sub === 'leave' && req.method === 'POST') {
+     if (role === 'owner') throw [400, 'Owners delete the board instead']
+-    run('DELETE FROM members WHERE board=? AND user=?', board, user)
+-    run('DELETE FROM visits WHERE board=? AND user=?', board, user)
++    await run('DELETE FROM members WHERE board=? AND username=?', board, user)
++    await run('DELETE FROM visits WHERE board=? AND username=?', board, user)
+     reconnect(board)
+     return {}
+   }
+   if (sub === 'title' && req.method === 'POST') {
+     if (role !== 'owner') throw [403, 'Only the owner can rename']
+-    run(
++    await run(
+       'UPDATE boards SET title=? WHERE id=?',
+       String(body.title).trim().slice(0, 60),
+       board,
+@@ -191,9 +227,9 @@ async function api(req) {
+   if (sub === 'sharing') {
+     if (role !== 'owner') throw [403, 'Only the owner can share']
+     return {
+-      link: get('SELECT link FROM boards WHERE id=?', board).link,
+-      members: all(
+-        "SELECT user AS name, role FROM members WHERE board=? AND role!='owner'",
++      link: (await get('SELECT link FROM boards WHERE id=?', board)).link,
++      members: await all(
++        "SELECT username AS name, role FROM members WHERE board=? AND role!='owner'",
+         board,
+       ),
+     }
+@@ -201,18 +237,23 @@ async function api(req) {
+   if (sub === 'access' && req.method === 'POST') {
+     if (role !== 'owner') throw [403, 'Only the owner can share']
+     if (!['none', 'viewer', 'editor'].includes(body.link)) throw [400, 'Invalid access']
+-    run('UPDATE boards SET link=? WHERE id=?', body.link, board)
++    await run('UPDATE boards SET link=? WHERE id=?', body.link, board)
+     reconnect(board)
+     return {}
+   }
+   if (sub === 'members' && req.method === 'POST') {
+     if (role !== 'owner') throw [403, 'Only the owner can share']
+     const name = String(body.name || '').toLowerCase()
+-    if (name === user || !get('SELECT 1 FROM users WHERE name=?', name))
++    if (name === user || !(await get('SELECT 1 FROM users WHERE name=?', name)))
+       throw [400, 'No such user']
+     if (['editor', 'viewer'].includes(body.role))
+-      run('INSERT OR REPLACE INTO members VALUES(?,?,?)', board, name, body.role)
+-    else run('DELETE FROM members WHERE board=? AND user=?', board, name)
++      await run(
++        'INSERT INTO members VALUES(?,?,?) ON CONFLICT (board, username) DO UPDATE SET role = EXCLUDED.role',
++        board,
++        name,
++        body.role,
++      )
++    else await run('DELETE FROM members WHERE board=? AND username=?', board, name)
+     reconnect(board)
+     return {}
+   }
+@@ -222,12 +263,14 @@ async function api(req) {
+     if (req.method === 'POST') {
+       if (role === 'viewer') throw [403, 'View only']
+       const doc = server.documents.get(board)
+-      if (doc) addVersion(board, Y.encodeStateAsUpdate(doc))
++      if (doc) await addVersion(board, Y.encodeStateAsUpdate(doc))
+       return {}
+     }
+-    return all(
+-      'SELECT created, state FROM versions WHERE board=? ORDER BY id DESC',
+-      board,
++    return (
++      await all(
++        'SELECT created, state FROM versions WHERE board=? ORDER BY id DESC',
++        board,
++      )
+     ).map((v) => ({ created: v.created, state: Buffer.from(v.state).toString('base64') }))
+   }
+   return { role }
+@@ -262,25 +305,25 @@ const server = Server.configure({
+ 
+   // Runs for every WebSocket connection
+   async onAuthenticate({ token, documentName, connection }) {
+-    const user = userFor(token)
+-    const role = user && roleFor(documentName, user)
++    const user = await userFor(token)
++    const role = user && (await roleFor(documentName, user))
+     if (!role) throw new Error('No access')
+     if (role === 'viewer') connection.readOnly = true // enforced by the server
+   },
+ 
+   // Load and save the board document
+   async onLoadDocument({ documentName, document }) {
+-    const row = get('SELECT state FROM boards WHERE id=?', documentName)
++    const row = await get('SELECT state FROM boards WHERE id=?', documentName)
+     if (row?.state) Y.applyUpdate(document, row.state)
+   },
+   async onStoreDocument({ documentName, document }) {
+     const state = Y.encodeStateAsUpdate(document)
+-    run('UPDATE boards SET state=? WHERE id=?', state, documentName)
+-    const last = get(
++    await run('UPDATE boards SET state=? WHERE id=?', state, documentName)
++    const { t: last } = await get(
+       'SELECT MAX(created) AS t FROM versions WHERE board=?',
+       documentName,
+-    ).t
+-    if (!last || Date.now() - last > 5 * 60_000) addVersion(documentName, state)
++    )
++    if (!last || Date.now() - last > 5 * 60_000) await addVersion(documentName, state)
+   },
+ })
+ server.listen()
