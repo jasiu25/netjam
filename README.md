@@ -3,6 +3,8 @@
 **Avoid network traffic jams.** Netjam is a collaborative board for designing system
 architecture and checking where it gets clogged before you build it.
 
+### THIS PROJECT IS ENTIRELY VIBECODED
+
 ## Features
 - Drag and drop blocks: Client, Server, Database, Cache, Queue
 - Traffic simulation with latency, overload and dropped requests
